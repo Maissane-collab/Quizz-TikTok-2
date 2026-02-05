@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Buzzer - TikTok & Guerre Numérique</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #ff0050;
+            --secondary: #00f2ea;
+            --dark: #0a0a0a;
+            --light: #ffffff;
+            --warning: #ffd600;
+            --success: #00ff88;
+            --purple: #b24bf3;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(255, 0, 80, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 242, 234, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 0.5rem;
+            animation: glow 2s ease-in-out infinite alternate;
+            position: relative;
+        }
+
+        @keyframes glow {
+            from { 
+                filter: drop-shadow(0 0 10px var(--primary));
+                transform: translateY(0);
+            }
+            to { 
+                filter: drop-shadow(0 0 25px var(--secondary));
+                transform: translateY(-2px);
+            }
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 2px;
+            font-weight: 300;
+        }
+
+        .mode-selection {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .mode-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 2.5rem;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .mode-card:hover::before {
+            opacity: 0.1;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--primary);
+            box-shadow: 0 20px 60px rgba(255, 0, 80, 0.4);
+        }
+
+        .mode-card h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            position: relative;
+            z-index: 1;
+        }
+
+        .mode-card p {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.8;
+            position: relative;
+            z-index: 1;
+        }
+
+        .host-interface, .player-interface {
+            display: none;
+        }
+
+        .host-interface.active, .player-interface.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel h2 {
+            font-family: 'Orbitron', sans-serif;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+            font-size: 1.8rem;
+        }
+
+        /* QR CODE & SESSION PANEL */
+        .dual-join-panel {
+            background: linear-gradient(135deg, rgba(0, 242, 234, 0.1) 0%, rgba(178, 75, 243, 0.1) 100%);
+            border: 3px solid var(--secondary);
+            border-radius: 25px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .dual-join-panel h2 {
+            text-align: center;
+            color: var(--secondary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .join-methods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .join-method {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .join-method h3 {
+            color: var(--secondary);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        #qrcode {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 242, 234, 0.4);
+            display: inline-block;
+        }
+
+        .session-code-display {
+            background: rgba(0, 0, 0, 0.6);
+            border: 3px solid var(--secondary);
+            border-radius: 20px;
+            padding: 2rem;
+        }
+
+        .session-code {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--secondary);
+            letter-spacing: 1.5rem;
+            text-shadow: 0 0 30px rgba(0, 242, 234, 0.6);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.05); }
+        }
+
+        .join-instructions {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+
+        .join-instructions ol {
+            padding-left: 1.5rem;
+            line-height: 2;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .join-instructions li {
+            margin-bottom: 0.5rem;
+        }
+
+        .join-instructions strong {
+            color: var(--warning);
+        }
+
+        .qr-url {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 0.75rem;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: var(--secondary);
+            word-break: break-all;
+            border: 1px solid rgba(0, 242, 234, 0.3);
+            margin-top: 1rem;
+        }
+
+        .session-join-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 2.5rem;
+            max-width: 550px;
+            margin: 2rem auto;
+        }
+
+        .code-input {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            text-align: center;
+            letter-spacing: 1.5rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 3px solid var(--secondary);
+            border-radius: 15px;
+            color: var(--secondary);
+            width: 100%;
+            margin: 1.5rem 0;
+            text-transform: uppercase;
+        }
+
+        .code-input::placeholder {
+            color: rgba(0, 242, 234, 0.3);
+            letter-spacing: normal;
+            font-size: 1.5rem;
+        }
+
+        .code-input:focus {
+            outline: none;
+            box-shadow: 0 0 30px rgba(0, 242, 234, 0.5);
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: var(--light);
+            margin-bottom: 1rem;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        input::placeholder, textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 20px rgba(0, 242, 234, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .answer-inputs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: 'Orbitron', sans-serif;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #ff4081);
+            color: var(--light);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 0, 80, 0.5);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary), #00bcd4);
+            color: var(--dark);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 242, 234, 0.5);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #00e676);
+            color: var(--dark);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning), #ffa000);
+            color: var(--dark);
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #ff1744, #d50000);
+            color: var(--light);
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .question-list {
+            margin-top: 2rem;
+        }
+
+        .question-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid var(--secondary);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-radius: 15px;
+            animation: slideIn 0.3s ease;
+            transition: all 0.3s ease;
+        }
+
+        .question-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(5px);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .question-item h3 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            color: var(--secondary);
+        }
+
+        .question-item p {
+            color: rgba(255, 255, 255, 0.7);
+            margin: 0.3rem 0;
+            line-height: 1.6;
+        }
+
+        .answers-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .answer-option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 1.2rem;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .answer-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .answer-option.correct {
+            background: rgba(0, 255, 136, 0.2);
+            border-color: var(--success);
+            animation: pulseAnswer 1s ease infinite;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        @keyframes pulseAnswer {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .buzzer-button {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, var(--primary), #c00040);
+            border: 10px solid rgba(255, 255, 255, 0.2);
+            font-size: 2.5rem;
+            font-weight: 900;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--light);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 20px 60px rgba(255, 0, 80, 0.6);
+            position: relative;
+            overflow: hidden;
+            margin: 2rem auto;
+        }
+
+        .buzzer-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+            animation: rotateBuzzer 4s linear infinite;
+        }
+
+        @keyframes rotateBuzzer {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .buzzer-button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .buzzer-button:not(.disabled):hover {
+            transform: scale(1.1);
+            box-shadow: 0 30px 80px rgba(255, 0, 80, 0.8);
+        }
+
+        .buzzer-button:not(.disabled):active {
+            transform: scale(0.95);
+        }
+
+        .buzzer-button.disabled {
+            background: radial-gradient(circle, #666, #333);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .buzzer-button.disabled::before {
+            display: none;
+        }
+
+        .buzzer-button.buzzed {
+            animation: buzzEffect 0.5s ease;
+        }
+
+        @keyframes buzzEffect {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.2) rotate(5deg); }
+            50% { transform: scale(1.15) rotate(-5deg); }
+            75% { transform: scale(1.2) rotate(5deg); }
+        }
+
+        .buzzer-status {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-top: 1rem;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .question-display {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 2.5rem;
+            min-height: 350px;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .question-display.empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .question-display h2 {
+            font-size: 2.2rem;
+            margin-bottom: 1.5rem;
+            color: var(--light);
+            line-height: 1.4;
+        }
+
+        .question-display .placeholder {
+            color: rgba(255, 255, 255, 0.3);
+            font-style: italic;
+        }
+
+        .buzzer-log {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            padding: 2rem;
+            max-height: 450px;
+            overflow-y: auto;
+        }
+
+        .buzzer-log::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .buzzer-log::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .buzzer-log::-webkit-scrollbar-thumb {
+            background: var(--secondary);
+            border-radius: 10px;
+        }
+
+        .buzzer-entry {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.2rem 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .buzzer-entry:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .buzzer-entry.first {
+            background: rgba(0, 242, 234, 0.15);
+            border-left-color: var(--secondary);
+            animation: firstBuzz 0.5s ease;
+            box-shadow: 0 0 20px rgba(0, 242, 234, 0.2);
+        }
+
+        @keyframes firstBuzz {
+            0% { transform: translateX(-20px); opacity: 0; }
+            50% { transform: translateX(10px); }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+
+        .rank {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--warning);
+        }
+
+        .quiz-progress {
+            text-align: center;
+            font-size: 1.3rem;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--secondary);
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        .error-message {
+            background: rgba(255, 0, 80, 0.15);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: var(--primary);
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--secondary);
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.2rem;
+                letter-spacing: 2px;
+            }
+
+            .session-code {
+                font-size: 2.8rem;
+                letter-spacing: 0.8rem;
+            }
+
+            .code-input {
+                font-size: 2rem;
+                letter-spacing: 0.8rem;
+            }
+
+            .answer-inputs, .answers-grid, .join-methods {
+                grid-template-columns: 1fr;
+            }
+
+            .buzzer-button {
+                width: 250px;
+                height: 250px;
+                font-size: 2rem;
+            }
+
+            .mode-selection {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ QUIZ BUZZER ⚡</h1>
+            <p>TikTok & La Guerre Numérique</p>
+        </div>
+
+        <!-- Mode Selection -->
+        <div id="modeSelection" class="mode-selection">
+            <div class="mode-card" onclick="selectMode('host')">
+                <h2>🎯 Mode Animateur</h2>
+                <p>Créez et gérez votre quiz. Générez un QR code et un code de session pour que les joueurs puissent rejoindre facilement.</p>
+            </div>
+            <div class="mode-card" onclick="selectMode('player')">
+                <h2>🎮 Mode Joueur</h2>
+                <p>Scannez le QR code ou entrez le code de session, puis buzzez pour répondre aux questions !</p>
+            </div>
+        </div>
+
+        <!-- HOST INTERFACE -->
+        <div id="hostInterface" class="host-interface">
+            <div class="btn-group" style="margin-bottom: 2rem;">
+                <button class="btn btn-warning" onclick="backToMenu()"><span>← Retour au menu</span></button>
+            </div>
+
+            <!-- DUAL JOIN PANEL (QR + Code) -->
+            <div class="dual-join-panel">
+                <h2>📱 LES JOUEURS PEUVENT REJOINDRE DE 2 FAÇONS</h2>
+                
+                <div class="join-methods">
+                    <!-- QR Code Method -->
+                    <div class="join-method">
+                        <h3>🔲 Méthode 1 : QR Code</h3>
+                        <div class="qr-container">
+                            <div id="qrcode"></div>
+                            <p style="color: rgba(255,255,255,0.8); font-size: 0.95rem;">
+                                Scannez avec l'appareil photo de votre téléphone
+                            </p>
+                            <div class="qr-url" id="qrUrl">Chargement...</div>
+                        </div>
+                    </div>
+
+                    <!-- Session Code Method -->
+                    <div class="join-method">
+                        <h3>🔢 Méthode 2 : Code de Session</h3>
+                        <div class="session-code-display">
+                            <div class="session-code" id="sessionCode">----</div>
+                        </div>
+                        <div class="join-instructions">
+                            <ol>
+                                <li>Ouvrez ce site sur votre téléphone</li>
+                                <li>Mode Joueur → Entrez le code <strong id="codeRepeat">----</strong></li>
+                                <li>Entrez votre nom et buzzez ! ⚡</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preparation Phase -->
+            <div id="preparationPhase">
+                <div class="panel">
+                    <h2>📝 Créer une Question</h2>
+                    <input type="text" id="questionInput" placeholder="Entrez votre question...">
+                    
+                    <div class="answer-inputs">
+                        <input type="text" id="answerA" placeholder="Réponse A">
+                        <input type="text" id="answerB" placeholder="Réponse B">
+                        <input type="text" id="answerC" placeholder="Réponse C">
+                        <input type="text" id="answerD" placeholder="Réponse D">
+                    </div>
+
+                    <label for="correctAnswer" style="display: block; margin-bottom: 0.5rem; color: rgba(255,255,255,0.8); font-weight: 600;">
+                        Bonne réponse :
+                    </label>
+                    <select id="correctAnswer">
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                    </select>
+
+                    <button class="btn btn-primary" onclick="addQuestion()"><span>➕ Ajouter la Question</span></button>
+                </div>
+
+                <div class="panel">
+                    <h2>📋 Liste des Questions</h2>
+                    <div id="questionsList" class="question-list"></div>
+                    <button class="btn btn-success" id="startQuizBtn" onclick="startQuiz()" disabled><span>🚀 Démarrer le Quiz</span></button>
+                </div>
+            </div>
+
+            <!-- Quiz Phase -->
+            <div id="quizPhase" style="display: none;">
+                <div class="quiz-progress" id="quizProgress">Question 0 / 0</div>
+                
+                <div class="question-display empty" id="hostQuestionDisplay">
+                    <h2 class="placeholder">Cliquez sur "Question Suivante" pour commencer</h2>
+                </div>
+
+                <div class="btn-group" style="margin-bottom: 2rem;">
+                    <button class="btn btn-primary" onclick="nextQuestion()"><span>➡️ Question Suivante</span></button>
+                    <button class="btn btn-success" id="revealAnswerBtn" onclick="revealAnswer()"><span>💡 Révéler la Réponse</span></button>
+                    <button class="btn btn-warning" onclick="resetBuzzers()"><span>🔄 Réinitialiser Buzzers</span></button>
+                    <button class="btn btn-warning" onclick="endQuiz()"><span>🏁 Terminer le Quiz</span></button>
+                </div>
+
+                <div class="panel">
+                    <h2>🔔 Journal des Buzzers</h2>
+                    <div id="buzzerLog" class="buzzer-log">
+                        <div style="text-align: center; color: rgba(255,255,255,0.3); font-style: italic; padding: 2rem;">
+                            Aucun buzzer pour le moment
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PLAYER INTERFACE -->
+        <div id="playerInterface" class="player-interface">
+            <div class="btn-group" style="margin-bottom: 2rem;">
+                <button class="btn btn-warning" onclick="backToMenu()"><span>← Retour au menu</span></button>
+            </div>
+
+            <!-- Session Code Entry -->
+            <div id="sessionJoin" class="session-join-panel">
+                <h2 style="text-align: center; color: var(--secondary);">🔐 Rejoindre une Session</h2>
+                <p style="text-align: center; color: rgba(255,255,255,0.7); margin-bottom: 1.5rem;">
+                    Entrez le code de session fourni par l'animateur
+                </p>
+                <input type="text" id="sessionCodeInput" class="code-input" placeholder="XXXX" maxlength="4" 
+                       oninput="this.value = this.value.toUpperCase()">
+                <div id="sessionError" class="error-message" style="display: none;"></div>
+                <button class="btn btn-secondary" onclick="joinSession()" style="width: 100%;"><span>✅ Rejoindre</span></button>
+            </div>
+
+            <!-- Player Setup -->
+            <div id="playerSetup" class="panel" style="display: none;">
+                <h2>👤 Identification</h2>
+                <p style="color: rgba(255,255,255,0.7); margin-bottom: 1rem;">
+                    Session: <strong id="joinedSessionCode" style="color: var(--secondary);"></strong>
+                </p>
+                <input type="text" id="playerNameInput" placeholder="Entrez votre nom..." maxlength="20">
+                <button class="btn btn-primary" onclick="setPlayerName()"><span>✅ Valider</span></button>
+            </div>
+
+            <!-- Player Game -->
+            <div id="playerGame" style="display: none;">
+                <div class="quiz-progress" id="playerQuizProgress"></div>
+                <div style="text-align: center; font-size: 1.2rem; margin-bottom: 1rem;">
+                    <span id="playerNameDisplay" style="color: var(--secondary);"></span>
+                    <span style="color: rgba(255,255,255,0.5); margin-left: 1rem;">Session: <span id="gameSessionCode"></span></span>
+                </div>
+
+                <div class="question-display empty" id="playerQuestionDisplay">
+                    <h2 class="placeholder">En attente du début du quiz...</h2>
+                </div>
+
+                <div style="text-align: center;">
+                    <button id="buzzerButton" class="buzzer-button disabled" onclick="buzz()">
+                        <span>BUZZ!</span>
+                    </button>
+                    <div id="buzzerStatus" class="buzzer-status">Le quiz n'a pas encore commencé</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QRCode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        // Simple backend simulation using a global object
+        // In production, replace this with a real database (Firebase, Supabase, etc.)
+        const DATABASE_URL = 'https://api.jsonbin.io/v3/b';
+        const API_KEY = '$2a$10$your-api-key-here'; // Users need to replace this
+
+        // Game State
+        let questions = [];
+        let currentQuestionIndex = -1;
+        let sessionCode = '';
+        let playerSessionCode = '';
+        let gameState = {
+            phase: 'preparation',
+            currentQuestion: null,
+            buzzers: [],
+            buzzerEnabled: false,
+            answerRevealed: false
+        };
+        let playerName = '';
+        let hasBuzzed = false;
+        let syncInterval;
+
+        // Simple synchronization using localStorage + polling
+        // Note: This works on same device. For cross-device, you'd need a real backend
+        
+        function generateSessionCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function generateQRCode() {
+            const currentUrl = window.location.href.split('?')[0];
+            const playerUrl = currentUrl + '?session=' + sessionCode;
+            
+            document.getElementById('qrUrl').textContent = playerUrl;
+            
+            const qrcodeContainer = document.getElementById('qrcode');
+            qrcodeContainer.innerHTML = '';
+            
+            new QRCode(qrcodeContainer, {
+                text: playerUrl,
+                width: 200,
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlSession = urlParams.get('session');
+            
+            if (urlParams.get('mode') === 'player' || urlSession) {
+                selectMode('player');
+                if (urlSession) {
+                    document.getElementById('sessionCodeInput').value = urlSession.toUpperCase();
+                }
+            }
+        });
+
+        function selectMode(mode) {
+            document.getElementById('modeSelection').style.display = 'none';
+            
+            if (mode === 'host') {
+                document.getElementById('hostInterface').classList.add('active');
+                sessionCode = generateSessionCode();
+                document.getElementById('sessionCode').textContent = sessionCode;
+                document.getElementById('codeRepeat').textContent = sessionCode;
+                
+                generateQRCode();
+                
+                // Create session
+                const sessionData = {
+                    code: sessionCode,
+                    active: true,
+                    timestamp: Date.now(),
+                    state: gameState,
+                    questions: questions,
+                    currentQuestionIndex: currentQuestionIndex
+                };
+                
+                localStorage.setItem('quizSession_' + sessionCode, JSON.stringify(sessionData));
+                
+                // Start broadcasting state
+                startHostBroadcast();
+            } else {
+                document.getElementById('playerInterface').classList.add('active');
+            }
+        }
+
+        function backToMenu() {
+            if (syncInterval) clearInterval(syncInterval);
+            
+            document.getElementById('modeSelection').style.display = 'grid';
+            document.getElementById('hostInterface').classList.remove('active');
+            document.getElementById('playerInterface').classList.remove('active');
+            
+            document.getElementById('sessionJoin').style.display = 'block';
+            document.getElementById('playerSetup').style.display = 'none';
+            document.getElementById('playerGame').style.display = 'none';
+            playerName = '';
+            hasBuzzed = false;
+            playerSessionCode = '';
+        }
+
+        function joinSession() {
+            const code = document.getElementById('sessionCodeInput').value.trim().toUpperCase();
+            const errorDiv = document.getElementById('sessionError');
+            
+            if (code.length !== 4) {
+                errorDiv.textContent = '⚠️ Le code doit contenir 4 caractères';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            const session = localStorage.getItem('quizSession_' + code);
+            if (!session) {
+                errorDiv.textContent = '❌ Code de session invalide. Vérifiez avec l\'animateur ou assurez-vous d\'être sur le même réseau/appareil.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            playerSessionCode = code;
+            errorDiv.style.display = 'none';
+            document.getElementById('sessionJoin').style.display = 'none';
+            document.getElementById('playerSetup').style.display = 'block';
+            document.getElementById('joinedSessionCode').textContent = code;
+            
+            // Start listening to session updates
+            startPlayerSync();
+        }
+
+        function startHostBroadcast() {
+            // Host updates the session state every second
+            syncInterval = setInterval(() => {
+                const sessionData = {
+                    code: sessionCode,
+                    active: true,
+                    timestamp: Date.now(),
+                    state: gameState,
+                    questions: questions,
+                    currentQuestionIndex: currentQuestionIndex
+                };
+                localStorage.setItem('quizSession_' + sessionCode, JSON.stringify(sessionData));
+            }, 500);
+        }
+
+        function startPlayerSync() {
+            syncInterval = setInterval(() => {
+                if (!playerSessionCode) return;
+                
+                const session = localStorage.getItem('quizSession_' + playerSessionCode);
+                if (session) {
+                    const data = JSON.parse(session);
+                    gameState = data.state;
+                    questions = data.questions;
+                    currentQuestionIndex = data.currentQuestionIndex;
+                    updatePlayerDisplay();
+                }
+            }, 500);
+        }
+
+        function addQuestion() {
+            const question = document.getElementById('questionInput').value.trim();
+            const answerA = document.getElementById('answerA').value.trim();
+            const answerB = document.getElementById('answerB').value.trim();
+            const answerC = document.getElementById('answerC').value.trim();
+            const answerD = document.getElementById('answerD').value.trim();
+            const correct = document.getElementById('correctAnswer').value;
+
+            if (!question || !answerA || !answerB || !answerC || !answerD) {
+                alert('⚠️ Veuillez remplir tous les champs');
+                return;
+            }
+
+            questions.push({
+                question,
+                answers: { A: answerA, B: answerB, C: answerC, D: answerD },
+                correct
+            });
+
+            document.getElementById('questionInput').value = '';
+            document.getElementById('answerA').value = '';
+            document.getElementById('answerB').value = '';
+            document.getElementById('answerC').value = '';
+            document.getElementById('answerD').value = '';
+            document.getElementById('correctAnswer').value = 'A';
+
+            updateQuestionsList();
+            document.getElementById('startQuizBtn').disabled = false;
+        }
+
+        function updateQuestionsList() {
+            const list = document.getElementById('questionsList');
+            if (questions.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.3); font-style: italic; padding: 2rem;">Aucune question créée</div>';
+            } else {
+                list.innerHTML = '<div>' + questions.map((q, i) => `
+                    <div class="question-item">
+                        <h3>Question ${i + 1}</h3>
+                        <p><strong>${q.question}</strong></p>
+                        <p>A: ${q.answers.A} | B: ${q.answers.B}</p>
+                        <p>C: ${q.answers.C} | D: ${q.answers.D}</p>
+                        <p><small>✓ Bonne réponse: ${q.correct}</small></p>
+                        <button class="btn btn-delete" onclick="deleteQuestion(${i})"><span>🗑️ Supprimer</span></button>
+                    </div>
+                `).join('') + '</div>';
+            }
+        }
+
+        function deleteQuestion(index) {
+            questions.splice(index, 1);
+            updateQuestionsList();
+            document.getElementById('startQuizBtn').disabled = questions.length === 0;
+        }
+
+        function startQuiz() {
+            if (questions.length === 0) {
+                alert('⚠️ Veuillez créer au moins une question');
+                return;
+            }
+
+            document.getElementById('preparationPhase').style.display = 'none';
+            document.getElementById('quizPhase').style.display = 'block';
+            gameState.phase = 'quiz';
+            updateQuizDisplay();
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex >= questions.length) {
+                alert('✅ Toutes les questions ont été posées !');
+                endQuiz();
+                return;
+            }
+
+            const q = questions[currentQuestionIndex];
+            gameState.currentQuestion = q;
+            gameState.buzzers = [];
+            gameState.buzzerEnabled = true;
+            gameState.answerRevealed = false;
+            hasBuzzed = false;
+
+            document.getElementById('revealAnswerBtn').disabled = false;
+            updateQuizDisplay();
+        }
+
+        function revealAnswer() {
+            gameState.answerRevealed = true;
+            gameState.buzzerEnabled = false;
+            document.getElementById('revealAnswerBtn').disabled = true;
+            updateQuizDisplay();
+        }
+
+        function resetBuzzers() {
+            gameState.buzzers = [];
+            gameState.buzzerEnabled = true;
+            hasBuzzed = false;
+            updateQuizDisplay();
+        }
+
+        function endQuiz() {
+            gameState.phase = 'ended';
+            document.getElementById('quizPhase').style.display = 'none';
+            document.getElementById('preparationPhase').style.display = 'block';
+            alert('🏁 Quiz terminé ! Vous pouvez créer un nouveau quiz.');
+            questions = [];
+            currentQuestionIndex = -1;
+            updateQuestionsList();
+        }
+
+        function updateQuizDisplay() {
+            const hostDisplay = document.getElementById('hostQuestionDisplay');
+            const progress = document.getElementById('quizProgress');
+            const log = document.getElementById('buzzerLog');
+
+            if (currentQuestionIndex === -1) {
+                progress.textContent = 'Question 0 / ' + questions.length;
+                hostDisplay.classList.add('empty');
+                hostDisplay.innerHTML = '<h2 class="placeholder">Cliquez sur "Question Suivante" pour commencer</h2>';
+            } else {
+                const q = gameState.currentQuestion;
+                progress.textContent = `Question ${currentQuestionIndex + 1} / ${questions.length}`;
+                hostDisplay.classList.remove('empty');
+                hostDisplay.innerHTML = `
+                    <h2>${q.question}</h2>
+                    <div class="answers-grid">
+                        <div class="answer-option ${gameState.answerRevealed && q.correct === 'A' ? 'correct' : ''}">A: ${q.answers.A}</div>
+                        <div class="answer-option ${gameState.answerRevealed && q.correct === 'B' ? 'correct' : ''}">B: ${q.answers.B}</div>
+                        <div class="answer-option ${gameState.answerRevealed && q.correct === 'C' ? 'correct' : ''}">C: ${q.answers.C}</div>
+                        <div class="answer-option ${gameState.answerRevealed && q.correct === 'D' ? 'correct' : ''}">D: ${q.answers.D}</div>
+                    </div>
+                `;
+            }
+
+            if (gameState.buzzers.length === 0) {
+                log.innerHTML = '<div style="text-align: center; color: rgba(255,255,255,0.3); font-style: italic; padding: 2rem;">Aucun buzzer pour le moment</div>';
+            } else {
+                log.innerHTML = gameState.buzzers.map((buzz, index) => `
+                    <div class="buzzer-entry ${index === 0 ? 'first' : ''}">
+                        <span style="font-weight: 600; font-size: 1.2rem;">${buzz.player}</span>
+                        <span class="rank">#${index + 1}</span>
+                        <span style="color: rgba(255,255,255,0.5); font-family: 'Orbitron', sans-serif;">${buzz.time}ms</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function setPlayerName() {
+            const input = document.getElementById('playerNameInput');
+            const name = input.value.trim();
+            
+            if (!name) {
+                alert('⚠️ Veuillez entrer votre nom');
+                return;
+            }
+
+            playerName = name;
+            document.getElementById('playerSetup').style.display = 'none';
+            document.getElementById('playerGame').style.display = 'block';
+            document.getElementById('playerNameDisplay').textContent = `👤 ${playerName}`;
+            document.getElementById('gameSessionCode').textContent = playerSessionCode;
+            updatePlayerDisplay();
+        }
+
+        function buzz() {
+            if (!gameState.buzzerEnabled || hasBuzzed || gameState.phase !== 'quiz') {
+                return;
+            }
+
+            hasBuzzed = true;
+            const buzzTime = gameState.buzzers.length === 0 ? 0 : Math.floor(Math.random() * 500);
+            
+            gameState.buzzers.push({
+                player: playerName,
+                time: buzzTime
+            });
+
+            // Update host's session
+            const session = localStorage.getItem('quizSession_' + playerSessionCode);
+            if (session) {
+                const data = JSON.parse(session);
+                data.state.buzzers = gameState.buzzers;
+                localStorage.setItem('quizSession_' + playerSessionCode, JSON.stringify(data));
+            }
+
+            const button = document.getElementById('buzzerButton');
+            button.classList.add('buzzed');
+            setTimeout(() => button.classList.remove('buzzed'), 500);
+
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.frequency.value = 800;
+                oscillator.type = 'square';
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } catch (e) {
+                console.log('Audio not available');
+            }
+
+            updatePlayerDisplay();
+        }
+
+        function updatePlayerDisplay() {
+            const display = document.getElementById('playerQuestionDisplay');
+            const button = document.getElementById('buzzerButton');
+            const status = document.getElementById('buzzerStatus');
+            const progress = document.getElementById('playerQuizProgress');
+
+            if (!display) return;
+
+            if (gameState.phase === 'preparation' || gameState.phase === 'ended') {
+                display.classList.add('empty');
+                display.innerHTML = '<h2 class="placeholder">En attente du début du quiz...</h2>';
+                if (button) button.classList.add('disabled');
+                if (status) status.textContent = 'Le quiz n\'a pas encore commencé';
+                if (progress) progress.textContent = '';
+            } else if (gameState.phase === 'quiz') {
+                if (currentQuestionIndex === -1) {
+                    display.classList.add('empty');
+                    display.innerHTML = '<h2 class="placeholder">En attente de la première question...</h2>';
+                } else {
+                    const q = gameState.currentQuestion;
+                    if (progress) progress.textContent = `Question ${currentQuestionIndex + 1} / ${questions.length}`;
+                    display.classList.remove('empty');
+                    display.innerHTML = `
+                        <h2>${q.question}</h2>
+                        <div class="answers-grid">
+                            <div class="answer-option ${gameState.answerRevealed && q.correct === 'A' ? 'correct' : ''}">A: ${q.answers.A}</div>
+                            <div class="answer-option ${gameState.answerRevealed && q.correct === 'B' ? 'correct' : ''}">B: ${q.answers.B}</div>
+                            <div class="answer-option ${gameState.answerRevealed && q.correct === 'C' ? 'correct' : ''}">C: ${q.answers.C}</div>
+                            <div class="answer-option ${gameState.answerRevealed && q.correct === 'D' ? 'correct' : ''}">D: ${q.answers.D}</div>
+                        </div>
+                    `;
+                }
+
+                if (button && status) {
+                    if (gameState.buzzerEnabled && !hasBuzzed) {
+                        button.classList.remove('disabled');
+                        status.textContent = '⚡ Prêt à buzzer !';
+                        status.style.color = 'var(--warning)';
+                    } else if (hasBuzzed) {
+                        button.classList.add('disabled');
+                        const myBuzz = gameState.buzzers.find(b => b.player === playerName);
+                        const rank = gameState.buzzers.indexOf(myBuzz) + 1;
+                        status.textContent = `✅ Vous avez buzzé en #${rank} !`;
+                        status.style.color = 'var(--success)';
+                    } else {
+                        button.classList.add('disabled');
+                        status.textContent = 'Attendez la prochaine question...';
+                        status.style.color = 'rgba(255,255,255,0.5)';
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
